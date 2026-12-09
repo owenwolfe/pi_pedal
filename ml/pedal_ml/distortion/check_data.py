@@ -1,15 +1,11 @@
+from torch.utils.data import DataLoader
+
 from pedal_ml.dataset import PairedAudioDataset
-
-
-__all__ = ["PairedAudioDataset"]
+from .paths import TRAIN_DRY, TRAIN_WET
 
 
 # quick check with the distortion pair
-if __name__ == "__main__":
-    from torch.utils.data import DataLoader
-
-    from pedal_ml.distortion.paths import TRAIN_DRY, TRAIN_WET
-
+def main():
     dataset = PairedAudioDataset(TRAIN_DRY, TRAIN_WET, chunk_size=4096)
     loader = DataLoader(dataset, batch_size=16, shuffle=True)
     dry_batch, wet_batch = next(iter(loader))
@@ -21,3 +17,7 @@ if __name__ == "__main__":
     print("Sample rate:", dataset.sample_rate)
     print("Dry:", dry.shape)
     print("Wet:", wet.shape)
+
+
+if __name__ == "__main__":
+    main()

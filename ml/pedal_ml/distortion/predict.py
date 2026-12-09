@@ -10,7 +10,7 @@ from .paths import CHECKPOINT, TRAIN_DRY
 
 def main():
     if len(sys.argv) != 3:
-        raise SystemExit("usage: python3 predict.py input.wav output.wav")
+        raise SystemExit("usage: python3 -m pedal_ml.distortion.predict input.wav output.wav")
 
     input_path, output_path = map(Path, sys.argv[1:])
     if input_path.resolve() == output_path.resolve():
