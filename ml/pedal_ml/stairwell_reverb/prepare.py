@@ -4,16 +4,15 @@ import numpy as np
 from scipy.signal import oaconvolve, resample_poly
 import soundfile as sf
 
-from pedal_ml.paths import DATA_DIR, DRY_DATA_DIR
+from pedal_ml.paths import DRY_DATA_DIR
+from .paths import REVERB_DATA, TRAIN_DRY, TRAIN_WET
 
 
 def main():
-    reverb = DATA_DIR / "stairwell-reverb"
-
     dry, rate = sf.read(DRY_DATA_DIR / "trainval/nam.input.wav", dtype="float32")
 
     #impulse response, furthermore what the sample data from the stairwell does to a short sound. sounds like reflections ad fading out
-    ir, ir_rate = sf.read(reverb / "stairwell_ir_stereo_trimmed.wav", dtype="float32")
+    ir, ir_rate = sf.read(REVERB_DATA / "stairwell_ir_stereo_trimmed.wav", dtype="float32")
 
     # use the left side and match the guitar sample rate
     ir = ir[:, 0]
@@ -30,11 +29,10 @@ def main():
     if wet_peak > 0:
         wet *= np.max(np.abs(dry)) / wet_peak
 
-    output = reverb / "trainval"
-    output.mkdir(exist_ok=True)
-    sf.write(output / "nam.input.wav", dry, rate, subtype="FLOAT")
-    sf.write(output / "nam.target.wav", wet, rate, subtype="FLOAT")
-    print(f"saved dry and wet wavs to {output}")
+    TRAIN_DRY.parent.mkdir(exist_ok=True)
+    sf.write(TRAIN_DRY, dry, rate, subtype="FLOAT")
+    sf.write(TRAIN_WET, wet, rate, subtype="FLOAT")
+    print(f"saved dry and wet wavs to {TRAIN_DRY.parent}")
 
 
 if __name__ == "__main__":
