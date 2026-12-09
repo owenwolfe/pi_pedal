@@ -84,10 +84,10 @@ def parse_live_args(parser):
     return args
 
 
-def run_live(args, process, frames, effect_name, app_name):
+def run_live(args, effects, frames, app_name):
     channel = ("left", "right").index(args.channel)
     silence = np.zeros(frames, dtype=np.float32)
-    modes = (effect_name, "Bypass", "Mute")
+    modes = tuple(name for name, _ in effects) + ("Bypass", "Mute")
     mode = 0
     controls = [sys.stdin] if sys.stdin.isatty() else []
     stereo = np.empty((frames, INPUT_CHANNELS), dtype="<f4")
@@ -101,21 +101,23 @@ def run_live(args, process, frames, effect_name, app_name):
         ):
             print(f"Live guitar · {args.channel} input · Ctrl+C to stop", flush=True)
             if controls:
-                print(f"Mode: {effect_name} · Enter cycles {' / '.join(modes)}", flush=True)
+                print(f"Mode: {modes[mode]} · Enter cycles {' / '.join(modes)}", flush=True)
             next_meter = monotonic() + 1
             peak = 0.0
             while True:
                 if pulse.pa_simple_read(capture, stereo.ctypes.data, stereo.nbytes, c.byref(error)) < 0:
                     raise OSError(f"Audio input: {pulse.pa_strerror(error.value).decode()}")
                 dry = np.ascontiguousarray(stereo[:, channel])
-                wet = process(dry * args.drive)
+                driven = dry * args.drive
+                # keep each effect running so its state is ready when we switch
+                outputs = tuple(process(driven) for _, process in effects) + (dry, silence)
                 if controls and select.select(controls, [], [], 0)[0]:
                     if sys.stdin.readline():
                         mode = (mode + 1) % len(modes)
                         print(f"Mode: {modes[mode]}", flush=True)
                     else:
                         controls.clear()
-                output = (wet, dry, silence)[mode]
+                output = outputs[mode]
                 if pulse.pa_simple_write(playback, output.ctypes.data, output.nbytes, c.byref(error)) < 0:
                     raise OSError(f"Audio output: {pulse.pa_strerror(error.value).decode()}")
                 if args.meter:

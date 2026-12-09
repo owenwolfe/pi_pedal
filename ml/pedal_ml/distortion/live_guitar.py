@@ -29,7 +29,7 @@ def main():
         )
         return wet.reshape(-1)
 
-    run_live(args, process, FRAMES, "Model", "ONNX guitar")
+    run_live(args, (("Model", process),), FRAMES, "ONNX guitar")
 
 
 if __name__ == "__main__":

@@ -46,7 +46,7 @@ python3 -m pedal_ml.stairwell_reverb.live_guitar \
   --channel right --mix 0.5 --meter
 ```
 
-Press Enter to cycle through Reverb, Bypass, and Mute. Press Ctrl+C to stop.
+Press Enter to cycle through Reverb, Distortion, Bypass, and Mute. Both effects use their own saved weights. The `--mix` setting controls reverb only. Press Ctrl+C to stop.
 
 ### Troubleshooting notes
 

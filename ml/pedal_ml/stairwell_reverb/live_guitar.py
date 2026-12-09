@@ -1,8 +1,11 @@
-"""Play guitar through the learned stairwell reverb."""
+"""Play guitar and switch between the learned reverb and distortion."""
 
 import numpy as np
 from scipy.fft import irfft, rfft
+import torch
 
+from pedal_ml.distortion.model import AudioEffectModel
+from pedal_ml.distortion.paths import CHECKPOINT
 from pedal_ml.live_audio import live_parser, parse_live_args, run_live
 from .paths import WEIGHTS
 
@@ -39,20 +42,33 @@ class StreamingReverb:
 
 def main():
     parser = live_parser(__doc__)
-    parser.add_argument("--mix", type=float, default=0.5, help="Wet amount from 0 to 1")
+    parser.add_argument("--mix", type=float, default=0.5, help="Reverb wet amount from 0 to 1")
     args = parse_live_args(parser)
     if not 0 <= args.mix <= 1:
         parser.error("--mix must be between 0 and 1")
     if not WEIGHTS.is_file():
         parser.error("run python3 -m pedal_ml.stairwell_reverb.train first")
 
-    model = StreamingReverb(np.load(WEIGHTS), FRAMES)
+    reverb = StreamingReverb(np.load(WEIGHTS), FRAMES)
+    torch.set_num_threads(1)
+    distortion = AudioEffectModel().eval()
+    distortion.load_state_dict(torch.load(CHECKPOINT, map_location="cpu", weights_only=True))
+    state = None
 
-    def process(dry):
-        wet = model(dry)
+    def process_reverb(dry):
+        wet = reverb(dry)
         return (1 - args.mix) * dry + args.mix * wet
 
-    run_live(args, process, FRAMES, "Reverb", "Stairwell reverb")
+    def process_distortion(dry):
+        nonlocal state
+        # carry the distortion model's memory into the next block
+        with torch.inference_mode():
+            block = torch.from_numpy(dry).reshape(1, 1, -1)
+            wet, state = distortion(block, state, return_state=True)
+            return wet.flatten().numpy()
+
+    effects = (("Reverb", process_reverb), ("Distortion", process_distortion))
+    run_live(args, effects, FRAMES, "Stairwell reverb")
 
 
 if __name__ == "__main__":
